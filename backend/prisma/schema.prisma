@@ -1,0 +1,256 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(USER)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  profile       Profile?
+  sessions      Session[]
+  eventsHosted  Event[]        @relation("HostedEvents")
+  participations Participant[]
+  messagesSent  Message[]
+  ratingsGiven  Rating[]       @relation("GivenRatings")
+  ratingsRecv   Rating[]       @relation("ReceivedRatings")
+  reportsFiled  Report[]       @relation("FiledReports")
+  reportsRecv   Report[]       @relation("ReceivedReports")
+  notifications Notification[]
+  subscriptions Subscription[]
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+model Profile {
+  id         String   @id @default(uuid())
+  userId     String   @unique
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  name       String
+  avatar     String?
+  bio        String?
+  age        Int?
+  gender     String?
+  trustScore Float    @default(50.0)
+  isVerified Boolean  @default(false)
+  hideLocation Boolean @default(false)
+
+  cityId     String?
+  city       City?    @relation(fields: [cityId], references: [id])
+
+  interests  Interest[]
+  languages  Language[]
+}
+
+model Session {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+model City {
+  id        String   @id @default(uuid())
+  name      String
+  country   String
+  lat       Float
+  lng       Float
+
+  profiles  Profile[]
+  events    Event[]
+}
+
+model Event {
+  id          String   @id @default(uuid())
+  title       String
+  description String
+  category    Category
+  vibe        Vibe
+  
+  hostId      String
+  host        User     @relation("HostedEvents", fields: [hostId], references: [id], onDelete: Cascade)
+
+  cityId      String
+  city        City     @relation(fields: [cityId], references: [id])
+
+  lat         Float
+  lng         Float
+  address     String?
+
+  startsAt    DateTime
+  durationMin Int
+  spotsTotal  Int
+  spotsLeft   Int
+  
+  isFree      Boolean  @default(true)
+  isPrivate   Boolean  @default(false)
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  participants Participant[]
+  messages     Message[]
+  ratings      Rating[]
+  reports      Report[]
+}
+
+enum Category {
+  FOOD
+  FITNESS
+  MOVIES
+  STUDY
+  NETWORKING
+  OUTDOORS
+  GAMING
+  TRAVEL
+  COFFEE
+  OTHER
+}
+
+enum Vibe {
+  CHILL
+  ADVENTUROUS
+  PRODUCTIVE
+  FOODIE
+  SOCIAL
+  FITNESS
+}
+
+model Participant {
+  id        String   @id @default(uuid())
+  eventId   String
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  status    ParticipantStatus @default(JOINED)
+  joinedAt  DateTime @default(now())
+  
+  @@unique([eventId, userId])
+}
+
+enum ParticipantStatus {
+  PENDING
+  JOINED
+  LEFT
+  NO_SHOW
+}
+
+model Message {
+  id        String   @id @default(uuid())
+  eventId   String
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  senderId  String
+  sender    User     @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  
+  content   String
+  createdAt DateTime @default(now())
+}
+
+model Rating {
+  id         String   @id @default(uuid())
+  reviewerId String
+  reviewer   User     @relation("GivenRatings", fields: [reviewerId], references: [id], onDelete: Cascade)
+  revieweeId String
+  reviewee   User     @relation("ReceivedRatings", fields: [revieweeId], references: [id], onDelete: Cascade)
+  eventId    String?
+  event      Event?   @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  
+  score      Int      // 1 to 5
+  feedback   String?
+  createdAt  DateTime @default(now())
+  
+  @@unique([reviewerId, revieweeId, eventId])
+}
+
+model Report {
+  id         String   @id @default(uuid())
+  reporterId String
+  reporter   User     @relation("FiledReports", fields: [reporterId], references: [id], onDelete: Cascade)
+  reportedId String?
+  reported   User?    @relation("ReceivedReports", fields: [reportedId], references: [id], onDelete: SetNull)
+  eventId    String?
+  event      Event?   @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  
+  reason     String
+  status     ReportStatus @default(PENDING)
+  createdAt  DateTime @default(now())
+}
+
+enum ReportStatus {
+  PENDING
+  REVIEWED
+  RESOLVED
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  type      NotificationType
+  message   String
+  isRead    Boolean  @default(false)
+  
+  createdAt DateTime @default(now())
+}
+
+enum NotificationType {
+  JOIN_REQUEST
+  JOIN_APPROVED
+  JOIN_REJECTED
+  EVENT_JOINED
+  NEARBY_EVENT
+  EVENT_STARTING
+  NEW_MESSAGE
+  TRUST_BADGE
+  SYSTEM
+}
+
+model Subscription {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  plan      SubscriptionPlan
+  status    SubscriptionStatus
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+enum SubscriptionPlan {
+  FREE
+  PREMIUM
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  CANCELED
+  EXPIRED
+}
+
+model Interest {
+  id        String    @id @default(uuid())
+  name      String    @unique
+  profiles  Profile[]
+}
+
+model Language {
+  id        String    @id @default(uuid())
+  name      String    @unique
+  code      String    @unique
+  profiles  Profile[]
+}

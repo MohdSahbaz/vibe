@@ -1,0 +1,68 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: #F8FAFC;
+    --card: #FFFFFF;
+    --text: #111827;
+    --muted: #6B7280;
+    --accent: #4F46E5; /* violet-blue */
+  }
+
+  .dark {
+    --background: #0B0F19;
+    --card: #121826;
+    --text: #FFFFFF;
+    --muted: #9CA3AF;
+    --accent: #8B5CF6; /* blue-purple gradient base */
+  }
+
+  html {
+    font-size: 14px;
+  }
+  @media (min-width: 640px) {
+    html { font-size: 16px; }
+  }
+
+  body {
+    @apply bg-[var(--background)] text-[var(--text)] font-sans antialiased transition-colors duration-300;
+  }
+
+  /* Inject elegant, ultra-thin Mac-styled scrollbars globally */
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 4px;
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  *::-webkit-scrollbar-thumb {
+    background-color: rgba(107, 114, 128, 0.3);
+    border-radius: 10px;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(107, 114, 128, 0.5);
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(107, 114, 128, 0.3) transparent;
+  }
+}
+
+@layer utilities {
+  .glass {
+    @apply bg-white/10 backdrop-blur-md border border-white/20 dark:bg-black/10 dark:border-white/10;
+  }
+  .gradient-text {
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-violet-500 to-fuchsia-500 dark:from-purple-400 dark:to-pink-400;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}
